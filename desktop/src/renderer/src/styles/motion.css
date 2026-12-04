@@ -123,7 +123,8 @@
   transition:
     transform 280ms var(--ease-in-out),
     height 280ms var(--ease-in-out);
-  view-transition-name: nav-indicator;
+  /* No view-transition-name: as its own layer it would cover the old tab's label mid-slide. It
+     slides in the live page instead (the root layer shows the new page as it is). */
 }
 /* A thin red mark at the indicator's edge: where you are, in the brand's colour. */
 .nav-indicator::before {
