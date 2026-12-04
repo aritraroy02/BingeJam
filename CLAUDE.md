@@ -64,10 +64,13 @@ sound"):** "house lights down" look in `styles/motion.css` (imported last): the 
 (`NavItems` in `ui/Nav.tsx`); screen changes as View Transitions (pointer only, `withScreenTransition` in App.tsx);
 Home's Continue card is a cinematic feature (blurred artwork light, title word by word, poster tilting to the pointer);
 poster pointer light; the room is a projector-lit screen (beam breathes while playing, play/pause pop, reactions float
-up); voice tiles step in. **Launch intro** `ui/Intro.tsx` (friend dots → sync ring → red curtain → name; full once a
-day, quick after; click/key skips; waits while the window is hidden in the tray; skipped for `screen=`/snapshots via
-`intro=0`) with a **synthesised startup sound** `ui/startupSound.ts` (Web Audio, no file; Settings → Appearance →
-Startup sound, with Play). Reduced motion keeps fades only. **Voice join/leave sounds** `ui/voiceCues.ts` (join =
+up); voice tiles step in. **Launch intro "Movie night"** (the user's illustrated canvas splash, ported to
+`ui/introScene.ts`: viewer walks in, sits, clicks the remote, TV glows red, camera pushes into our real logo; Inter;
+room drawn past its edges for any window shape) played by `ui/Intro.tsx` (full ~6.5 s once a day, quick ~1 s after
+from t=5.2; click/key skips; waits while the window is hidden in the tray; skipped for `screen=`/snapshots via
+`intro=0`; reduced motion = still last frame) with a **synthesised startup sound** `ui/startupSound.ts` on the same
+beats (footsteps, cushion, remote click, TV on, two notes into unison, swell; Settings → Appearance → Startup sound,
+with Play). Reduced motion keeps fades only. **Voice join/leave sounds** `ui/voiceCues.ts` (join =
 rising G-major bells, leave = falling fifth "bye-bye"; ours on connect/hang-up, quieter for friends joining/leaving our
 call, none while deafened, a reconnect within 1.5 s is quiet; through the chosen speakers; Settings → Voice → Join and
 leave sounds, with previews), wired in `live/useVoice.ts`. Version 0.1.8 in package.json. Typecheck, 214 tests, build

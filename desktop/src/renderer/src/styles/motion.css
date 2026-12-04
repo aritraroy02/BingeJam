@@ -530,262 +530,44 @@
   }
 }
 
-/* ---------- Launch intro (ui/Intro.tsx) ---------- */
+/* ---------- Launch intro (ui/Intro.tsx, drawn by ui/introScene.ts) ---------- */
 .intro {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: #050505;
-  display: grid;
-  place-items: center;
+  background: #220e17;
   overflow: hidden;
   cursor: default;
+}
+.intro__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The window's title-bar height stays draggable (the window controls sit at its right). */
+.intro__drag {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 32px;
   -webkit-app-region: drag;
 }
-.intro:not(.intro--play) * {
-  animation-play-state: paused !important;
-}
-.intro__flood {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(60% 55% at 50% 43%, rgba(255, 46, 77, 0.45), rgba(255, 46, 77, 0) 70%),
-    radial-gradient(90% 60% at 50% 110%, rgba(200, 0, 30, 0.7), rgba(200, 0, 30, 0) 70%),
-    linear-gradient(180deg, #0b0b0b 0%, #1a0306 45%, #4a0010 100%);
-  clip-path: circle(0% at 50% 43%);
-  animation: bj-flood 600ms cubic-bezier(0.3, 0.7, 0.2, 1) 1300ms both;
-}
-@keyframes bj-flood {
-  to {
-    clip-path: circle(150% at 50% 43%);
-  }
-}
-.intro__stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: -6vh;
-}
-.intro__logo {
-  width: min(220px, 34vh);
-  height: auto;
-  overflow: visible;
-}
-.intro__disc {
-  fill: rgba(255, 46, 77, 0.16);
-  stroke: rgba(255, 90, 110, 0.6);
-  stroke-width: 0.6;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bj-disc 400ms var(--ease-out) 1300ms both;
-}
-@keyframes bj-disc {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-}
-.intro__ripple {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.2;
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bj-ripple 800ms var(--ease-out) 1350ms both;
-}
-@keyframes bj-ripple {
-  0% {
-    opacity: 0;
-    transform: scale(1);
-  }
-  6% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.7);
-  }
-}
-.intro__ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bj-spin 550ms cubic-bezier(0.65, 0, 0.25, 1) 800ms both;
-}
-@keyframes bj-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-.intro__arc {
-  fill: none;
-  stroke-width: 4;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation:
-    bj-draw 420ms cubic-bezier(0.5, 0, 0.2, 1) 380ms both,
-    bj-whiten 500ms ease 880ms both;
-}
-.intro__arc--a {
-  stroke: #ff2e4d;
-}
-.intro__arc--b {
-  stroke: #ff7a45;
-}
-@keyframes bj-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes bj-whiten {
-  to {
-    stroke: #fff;
-  }
-}
-.intro__head {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation:
-    bj-head 260ms var(--ease-land) 700ms both,
-    bj-whiten-fill 500ms ease 880ms both;
-}
-.intro__head--a {
-  fill: #ff2e4d;
-}
-.intro__head--b {
-  fill: #ff7a45;
-}
-@keyframes bj-head {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-}
-@keyframes bj-whiten-fill {
-  to {
-    fill: #fff;
-  }
-}
-.intro__play {
-  fill: #fff;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bj-play 450ms linear 1150ms both;
-}
-/* Drops in from above with a small bounce (the phone's three-step drop). */
-@keyframes bj-play {
-  0% {
-    opacity: 0;
-    transform: translateY(-26px) scale(0.6);
-    animation-timing-function: cubic-bezier(0, 0, 0.58, 1);
-  }
-  55% {
-    opacity: 1;
-    transform: translateY(2px) scale(1.08);
-    animation-timing-function: cubic-bezier(0, 0, 0.58, 1);
-  }
-  78% {
-    transform: translateY(-1px) scale(0.97);
-    animation-timing-function: cubic-bezier(0, 0, 0.58, 1);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-.intro__friend {
-  opacity: 0;
-  filter: drop-shadow(0 0 3px currentColor);
-  animation: bj-friend 450ms linear 50ms both;
-}
-.intro__friend--a {
-  fill: #ff2e4d;
-  color: #ff2e4d;
-  --from: -120px, -10px;
-}
-.intro__friend--b {
-  fill: #ff7a45;
-  color: #ff7a45;
-  --from: 120px, 10px;
-}
-@keyframes bj-friend {
-  0% {
-    opacity: 0;
-    transform: translate(var(--from));
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  15% {
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.3);
-  }
-}
-.intro__name {
-  display: flex;
-  margin-top: 6px;
-  font-size: clamp(34px, 5.4vh, 52px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #fff;
-  text-shadow: 0 4px 40px rgba(255, 30, 60, 0.45);
-}
-.intro__name > span {
-  display: inline-block;
-  animation: bj-letter 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-  animation-delay: calc(1400ms + var(--i) * 40ms);
-}
-@keyframes bj-letter {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-.intro__tag {
-  margin-top: 6px;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: #ff8a9a;
-  animation: bj-tag 400ms var(--ease-out) 1800ms both;
-}
-@keyframes bj-tag {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-/* Quick launch: the finished logo, already lit, then straight to the exit. */
-.intro--quick *,
-.intro--quick .intro__flood {
-  animation-delay: -2300ms !important;
-}
-/* The exit: the logo glides up and shrinks while the room behind is revealed. */
+/* The exit: we're already inside the TV; the logo goes on into the light and the app shows through. */
 .intro--exit {
-  animation: bj-intro-out 450ms cubic-bezier(0.5, 0, 0.7, 0.4) both;
+  animation: bj-intro-out 450ms cubic-bezier(0.4, 0, 0.2, 1) both;
   pointer-events: none;
 }
-.intro--exit .intro__stage {
-  animation: bj-stage-out 450ms cubic-bezier(0.5, 0, 0.7, 0.4) both;
+.intro--exit .intro__canvas {
+  animation: bj-intro-in 450ms cubic-bezier(0.5, 0, 0.7, 0.4) both;
 }
 @keyframes bj-intro-out {
   to {
     opacity: 0;
   }
 }
-@keyframes bj-stage-out {
+@keyframes bj-intro-in {
   to {
-    transform: translateY(-18vh) scale(0.72);
-    opacity: 0;
+    transform: scale(1.08);
+    filter: blur(6px);
   }
 }
 
@@ -809,24 +591,10 @@
   .feature__poster {
     transform: none;
   }
-  /* The intro: the finished logo, still, then a fade (global.css turns its keyframes off). */
-  .intro__flood {
-    clip-path: none;
-  }
-  .intro__arc {
-    stroke-dashoffset: 0;
-    stroke: #fff;
-  }
-  .intro__head {
-    fill: #fff;
-  }
-  .intro__friend {
-    display: none;
-  }
   .intro--exit {
     animation: bj-intro-out 300ms ease both !important;
   }
-  .intro--exit .intro__stage {
+  .intro--exit .intro__canvas {
     animation: none !important;
   }
 }

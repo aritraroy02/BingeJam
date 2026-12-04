@@ -1,8 +1,9 @@
 // The startup sound, synthesised with Web Audio (no audio file, nothing to license). It follows the
-// intro's story beat for beat (ui/Intro.tsx): two friends arrive as two plucked notes a fifth apart,
-// glide into unison as the ring spins into sync, then a warm A-major swell with a soft low boom and
-// a high shimmer opens as the red curtain reveals the name. About 3 s; the quick intro (later launches
-// the same day) plays only the swell, shorter and quieter.
+// "Movie night" intro beat for beat (ui/introScene.ts): soft footsteps as the viewer walks in, a
+// cushion thump as they sit, the remote's click and the TV powering on; then, as the BingeJam mark
+// spins on the screen, two friends arrive as two plucked notes a fifth apart and glide into unison
+// (in sync), and a warm A-major swell with a soft low boom and a high shimmer opens as play pops in.
+// About 7 s; the quick intro (later launches the same day) plays only the swell, shorter and quieter.
 //
 // Off switch: Settings → Appearance → Startup sound (localStorage, this PC only).
 
@@ -24,8 +25,18 @@ export function setStartupSound(on: boolean): void {
   }
 }
 
-/** Seconds from the start of the sound; matches the intro's timeline in Intro.tsx. */
-const BEAT = { friendA: 0.08, friendB: 0.26, sync: 0.82, reveal: 1.3 }
+/** Seconds from the start of the sound; matches the intro's timeline in introScene.ts. */
+const BEAT = {
+  /** Footfalls of the walk in (the scene's gait: one step per half stride, slowing to a stop). */
+  steps: [0.1, 0.2, 0.32, 0.44, 0.57, 0.73, 0.91, 1.15, 1.6],
+  sit: 2.47,
+  click: 2.98,
+  tvOn: 3.06,
+  friendA: 3.38,
+  friendB: 3.56,
+  sync: 4.12,
+  reveal: 4.21
+}
 
 export interface StartupSound {
   /** Fades the sound out over a moment (the intro was skipped). */
@@ -92,6 +103,13 @@ async function play(quick: boolean, onFade: (fade: () => void) => void): Promise
 
   const reveal = quick ? 0.02 : BEAT.reveal
   if (!quick) {
+    const noise = noiseBuffer(ctx)
+    // The room: footsteps (softer as they slow), the sofa, the remote, the TV.
+    BEAT.steps.forEach((at, i) => footstep(ctx, master, noise, t0 + at, i % 2 ? 0.2 : -0.2, 1 - i * 0.07))
+    thump(ctx, master, reverb, noise, t0 + BEAT.sit)
+    click(ctx, master, noise, t0 + BEAT.click)
+    click(ctx, master, noise, t0 + BEAT.click + 0.07, 0.6)
+    tvOn(ctx, master, reverb, noise, t0 + BEAT.tvOn)
     // The two friends: E4 from the left, B4 from the right, then both glide to A4 (unison = in sync).
     pluck(ctx, master, reverb, t0 + BEAT.friendA, t0 + BEAT.sync, 329.63, 440, -0.45)
     pluck(ctx, master, reverb, t0 + BEAT.friendB, t0 + BEAT.sync, 493.88, 440, 0.45)
@@ -100,9 +118,105 @@ async function play(quick: boolean, onFade: (fade: () => void) => void): Promise
   boom(ctx, master, t0 + reveal)
   shimmer(ctx, reverb, t0 + reveal + 0.12, quick)
 
-  const total = (quick ? 1.6 : 3.2) + 0.4
+  const total = (quick ? 1.6 : BEAT.reveal + 2.9) + 0.4
   await new Promise((r) => setTimeout(r, total * 1000))
   void ctx.close()
+}
+
+/** Two seconds of white noise, shared by the room's sounds. */
+function noiseBuffer(ctx: AudioContext): AudioBuffer {
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  return buffer
+}
+
+/** A short burst of [noise] through a filter: the body of the room's sounds. */
+function burst(ctx: AudioContext, out: AudioNode, noise: AudioBuffer, at: number, o: { type: BiquadFilterType; freq: number; q?: number; level: number; length: number; pan?: number }): void {
+  const src = ctx.createBufferSource()
+  src.buffer = noise
+  const filter = ctx.createBiquadFilter()
+  filter.type = o.type
+  filter.frequency.value = o.freq
+  filter.Q.value = o.q ?? 0.7
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, at)
+  env.gain.exponentialRampToValueAtTime(o.level, at + 0.004)
+  env.gain.exponentialRampToValueAtTime(0.0001, at + o.length)
+  const panner = ctx.createStereoPanner()
+  panner.pan.value = o.pan ?? 0
+  src.connect(filter).connect(env).connect(panner).connect(out)
+  // A random spot in the noise, so no two sound alike.
+  src.start(at, Math.random() * 1.5, o.length + 0.05)
+}
+
+/** A soft footfall on a rug: a muffled low tap. */
+function footstep(ctx: AudioContext, out: AudioNode, noise: AudioBuffer, at: number, pan: number, level: number): void {
+  burst(ctx, out, noise, at, { type: 'lowpass', freq: 520, level: 0.3 * level, length: 0.09, pan })
+  const osc = ctx.createOscillator()
+  osc.frequency.setValueAtTime(95, at)
+  osc.frequency.exponentialRampToValueAtTime(55, at + 0.08)
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, at)
+  env.gain.exponentialRampToValueAtTime(0.22 * level, at + 0.006)
+  env.gain.exponentialRampToValueAtTime(0.0001, at + 0.1)
+  osc.connect(env).connect(out)
+  osc.start(at)
+  osc.stop(at + 0.12)
+}
+
+/** Sitting down on the sofa: a deep, soft cushion thump with a little air pushed out. */
+function thump(ctx: AudioContext, out: AudioNode, room: AudioNode, noise: AudioBuffer, at: number): void {
+  burst(ctx, out, noise, at, { type: 'lowpass', freq: 300, level: 0.5, length: 0.28, pan: -0.25 })
+  burst(ctx, room, noise, at + 0.02, { type: 'bandpass', freq: 900, q: 0.8, level: 0.06, length: 0.35, pan: -0.25 })
+  const osc = ctx.createOscillator()
+  osc.frequency.setValueAtTime(70, at)
+  osc.frequency.exponentialRampToValueAtTime(40, at + 0.25)
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, at)
+  env.gain.exponentialRampToValueAtTime(0.4, at + 0.02)
+  env.gain.exponentialRampToValueAtTime(0.0001, at + 0.3)
+  osc.connect(env).connect(out)
+  osc.start(at)
+  osc.stop(at + 0.32)
+}
+
+/** The remote's button: a small plastic click (press, then a quieter release). */
+function click(ctx: AudioContext, out: AudioNode, noise: AudioBuffer, at: number, level = 1): void {
+  burst(ctx, out, noise, at, { type: 'bandpass', freq: 3200, q: 2.5, level: 0.35 * level, length: 0.018, pan: -0.15 })
+}
+
+/** The TV wakes: a low "thoom" and a soft rising sweep as the picture opens top to bottom. */
+function tvOn(ctx: AudioContext, out: AudioNode, room: AudioNode, noise: AudioBuffer, at: number): void {
+  const osc = ctx.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(150, at)
+  osc.frequency.exponentialRampToValueAtTime(62, at + 0.35)
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, at)
+  env.gain.exponentialRampToValueAtTime(0.32, at + 0.015)
+  env.gain.exponentialRampToValueAtTime(0.0001, at + 0.5)
+  osc.connect(env).connect(out)
+  osc.start(at)
+  osc.stop(at + 0.55)
+  // The sweep: filtered noise whose band climbs with the scan line.
+  const src = ctx.createBufferSource()
+  src.buffer = noise
+  const band = ctx.createBiquadFilter()
+  band.type = 'bandpass'
+  band.Q.value = 3
+  band.frequency.setValueAtTime(500, at + 0.04)
+  band.frequency.exponentialRampToValueAtTime(5200, at + 0.45)
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.0001, at + 0.04)
+  g.gain.exponentialRampToValueAtTime(0.07, at + 0.12)
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5)
+  const panner = ctx.createStereoPanner()
+  panner.pan.value = 0.35
+  src.connect(band).connect(g).connect(panner)
+  panner.connect(out)
+  panner.connect(room)
+  src.start(at + 0.04, 0.3, 0.5)
 }
 
 /** A soft plucked note at [at] that glides to [to] on the shared sync beat [syncAt]. */
