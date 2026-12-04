@@ -79,6 +79,14 @@ build on the main PC** (needs the real firebase-config.json and desktop/build/, 
 `PC_VERSION` + fallback hrefs in index/join/add.html) already points at 0.1.8: **deploy hosting only after the pc-v0.1.8
 release exists**, or the Download button 404s.
 
+**PC 0.1.11 published 2026-12-04 (user's go-ahead), installed on the main PC:** fixes the app sticking on the logo
+after a network blip. Firebase saves `firebase:previous_websocket_failure` after one failed WebSocket and then long-polls
+with <script> tags, which our CSP (script-src 'self') blocks, so it never connected; `forceWebSockets()` in
+`lib/firebase.ts` keeps it on WebSockets (checked in Electron with the marker planted: fixed build connects and clears
+it, unfixed build hangs). Users already stuck can't see the update bar (Splash): they install 0.1.11 by hand, or clear
+the marker. The website still points at 0.1.8. This PC's git can't always reach GitHub (route drops); `git fetch --ipv4`
+or a retry works.
+
 **PC in-app updates (2026-11-23, published as PC 0.1.3, `pc-v0.1.3`, user's go-ahead):** `src/main/updater.ts` checks the releases
 repo 15 s after start, every hour and on window focus after 15 min (was 6 h in 0.1.3/0.1.4) (GitHub API, newest `pc-vX.Y.Z` with `BingeJam-Setup-X.Y.Z.exe`; phone `v` tags
 ignored; `src/shared/update.ts` + tests), downloads the installer in the background with `net.fetch` to
