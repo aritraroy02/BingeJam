@@ -84,7 +84,8 @@ after a network blip. Firebase saves `firebase:previous_websocket_failure` after
 with <script> tags, which our CSP (script-src 'self') blocks, so it never connected; `forceWebSockets()` in
 `lib/firebase.ts` keeps it on WebSockets (checked in Electron with the marker planted: fixed build connects and clears
 it, unfixed build hangs). Users already stuck can't see the update bar (Splash): they install 0.1.11 by hand, or clear
-the marker. The website still points at 0.1.8. This PC's git can't always reach GitHub (route drops); `git fetch --ipv4`
+the marker. **Website points at 0.1.11, hosting deployed 2026-12-04** (user's yes; the live site had been on 0.1.10
+from an uncommitted deploy, otherwise identical to web/). This PC's git can't always reach GitHub (route drops); `git fetch --ipv4`
 or a retry works.
 
 **PC in-app updates (2026-11-23, published as PC 0.1.3, `pc-v0.1.3`, user's go-ahead):** `src/main/updater.ts` checks the releases
