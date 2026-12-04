@@ -72,7 +72,9 @@ rising G-major bells, leave = falling fifth "bye-bye"; ours on connect/hang-up, 
 call, none while deafened, a reconnect within 1.5 s is quiet; through the chosen speakers; Settings → Voice → Join and
 leave sounds, with previews), wired in `live/useVoice.ts`. Version 0.1.8 in package.json. Typecheck, 214 tests, build
 pass; run in real Electron 45 under xvfb (intro, screens, sounds recorded), not yet on Windows. **PC 0.1.8 release:
-build on the main PC** (needs the real firebase-config.json and desktop/build/, which aren't in git).
+build on the main PC** (needs the real firebase-config.json and desktop/build/, which aren't in git). Website (web/download.js
+`PC_VERSION` + fallback hrefs in index/join/add.html) already points at 0.1.8: **deploy hosting only after the pc-v0.1.8
+release exists**, or the Download button 404s.
 
 **PC in-app updates (2026-11-23, published as PC 0.1.3, `pc-v0.1.3`, user's go-ahead):** `src/main/updater.ts` checks the releases
 repo 15 s after start, every hour and on window focus after 15 min (was 6 h in 0.1.3/0.1.4) (GitHub API, newest `pc-vX.Y.Z` with `BingeJam-Setup-X.Y.Z.exe`; phone `v` tags
