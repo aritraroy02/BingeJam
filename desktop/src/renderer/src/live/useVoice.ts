@@ -4,6 +4,7 @@ import { joinVoiceChannel, leaveVoiceChannel, setRoomVoiceFlag, setVoiceLive, up
 import { fetchIceServers } from '@/data/relay'
 import { VoiceEngine, voiceSupported, type VoiceEngineState, type VoiceTarget } from '@/voice/engine'
 import { QUALITY, StreamHost, StreamViewer, parseSignal, type StreamQuality, type ViewerStatus } from '@/voice/stream'
+import { playVoiceCue } from '@/ui/voiceCues'
 
 // The one voice chat this PC is in (a group's voice channel or a room), app-wide like Discord's
 // "Voice connected" panel: the engine, plus the database entries that show the others we're there.
@@ -154,6 +155,57 @@ export function useVoiceSession(opts: {
       gone.catch(() => undefined)
     }
   }, [target])
+
+  // Join and leave sounds (ui/voiceCues.ts). Ours: join once the call is connected (not on a
+  // reconnect), leave when we hang up or move to another channel. Others: someone appearing in or
+  // dropping out of the call we're in; a drop that comes back within a moment (a reconnect) is quiet.
+  const cue = useRef<{ connected: boolean; peers: Set<string> | null; gone: Map<string, ReturnType<typeof setTimeout>> }>({
+    connected: false,
+    peers: null,
+    gone: new Map()
+  })
+  useEffect(() => {
+    if (!target) return
+    const c = { connected: false, peers: null as Set<string> | null, gone: new Map<string, ReturnType<typeof setTimeout>>() }
+    cue.current = c
+    return () => {
+      c.gone.forEach((t) => clearTimeout(t))
+      if (c.connected) playVoiceCue('leave', { self: true, sinkId: latest.current.outputId })
+    }
+  }, [target])
+  useEffect(() => {
+    const c = cue.current
+    if (!state || state.status !== 'connected') return
+    const now = new Set(state.peers.map((p) => p.uid).filter((u) => u !== opts.uid))
+    if (!c.connected) {
+      c.connected = true
+      c.peers = now
+      playVoiceCue('join', { self: true, sinkId: latest.current.outputId })
+      return
+    }
+    const before = c.peers ?? new Set<string>()
+    c.peers = now
+    // Others' sounds aren't played while deafened (we hear nothing from the call then).
+    const quiet = deafened
+    for (const uid of now) {
+      if (before.has(uid)) continue
+      const pending = c.gone.get(uid)
+      if (pending) {
+        clearTimeout(pending)
+        c.gone.delete(uid)
+      } else if (!quiet) playVoiceCue('join', { self: false, sinkId: latest.current.outputId })
+    }
+    for (const uid of before) {
+      if (now.has(uid) || c.gone.has(uid)) continue
+      c.gone.set(
+        uid,
+        setTimeout(() => {
+          c.gone.delete(uid)
+          if (cue.current === c && !loadFlag(KEYS.deafened)) playVoiceCue('leave', { self: false, sinkId: latest.current.outputId })
+        }, 1500)
+      )
+    }
+  }, [state?.status, state?.peers])
 
   // Settings changes apply at once.
   useEffect(() => engine.current?.setInput(opts.inputId), [opts.inputId])

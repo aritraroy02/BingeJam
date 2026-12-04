@@ -67,8 +67,12 @@ poster pointer light; the room is a projector-lit screen (beam breathes while pl
 up); voice tiles step in. **Launch intro** `ui/Intro.tsx` (friend dots → sync ring → red curtain → name; full once a
 day, quick after; click/key skips; waits while the window is hidden in the tray; skipped for `screen=`/snapshots via
 `intro=0`) with a **synthesised startup sound** `ui/startupSound.ts` (Web Audio, no file; Settings → Appearance →
-Startup sound, with Play). Reduced motion keeps fades only. Typecheck, 214 tests, build pass; seen in Chromium via the
-renderer with a stub bridge, not yet in Electron on Windows.
+Startup sound, with Play). Reduced motion keeps fades only. **Voice join/leave sounds** `ui/voiceCues.ts` (join =
+rising G-major bells, leave = falling fifth "bye-bye"; ours on connect/hang-up, quieter for friends joining/leaving our
+call, none while deafened, a reconnect within 1.5 s is quiet; through the chosen speakers; Settings → Voice → Join and
+leave sounds, with previews), wired in `live/useVoice.ts`. Version 0.1.8 in package.json. Typecheck, 214 tests, build
+pass; run in real Electron 45 under xvfb (intro, screens, sounds recorded), not yet on Windows. **PC 0.1.8 release:
+build on the main PC** (needs the real firebase-config.json and desktop/build/, which aren't in git).
 
 **PC in-app updates (2026-11-23, published as PC 0.1.3, `pc-v0.1.3`, user's go-ahead):** `src/main/updater.ts` checks the releases
 repo 15 s after start, every hour and on window focus after 15 min (was 6 h in 0.1.3/0.1.4) (GitHub API, newest `pc-vX.Y.Z` with `BingeJam-Setup-X.Y.Z.exe`; phone `v` tags

@@ -223,7 +223,7 @@ function shimmer(ctx: AudioContext, room: AudioNode, at: number, quick: boolean)
 }
 
 /** Stereo noise with an exponential tail: a small, warm room without an impulse file. */
-function roomImpulse(ctx: AudioContext, seconds: number): AudioBuffer {
+export function roomImpulse(ctx: AudioContext, seconds: number): AudioBuffer {
   const rate = ctx.sampleRate
   const buffer = ctx.createBuffer(2, Math.floor(rate * seconds), rate)
   for (let ch = 0; ch < 2; ch++) {

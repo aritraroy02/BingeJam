@@ -8,6 +8,7 @@ import { GLOBAL_SHORTCUTS, shortcutLabel } from '@shared/desktop'
 import type { UpdateState } from '@shared/update'
 import { UpdateStatus } from '@/ui/UpdateBar'
 import { playStartupSound, setStartupSound, startupSoundOn } from '@/ui/startupSound'
+import { playVoiceCue, setVoiceCues, voiceCuesOn } from '@/ui/voiceCues'
 
 // Settings (not in the mock-ups; same glass language as the other screens).
 
@@ -104,6 +105,7 @@ export function Settings(p: SettingsProps): JSX.Element {
             >
               <KeyRecorder value={s.voice.pushToTalkKey} onChange={p.onPushToTalkKey} />
             </Row>
+            <VoiceCuesRow sinkId={s.voice.outputId} />
           </Panel>
         </div>
 
@@ -239,6 +241,31 @@ function StartupSoundRow(): JSX.Element {
           setOn(v)
         }}
         label="Startup sound"
+      />
+    </Row>
+  )
+}
+
+/** Join and leave sounds in voice (ui/voiceCues.ts): on or off, and a way to hear each. */
+function VoiceCuesRow({ sinkId }: { sinkId: string | null }): JSX.Element {
+  const [on, setOn] = useState(voiceCuesOn)
+  return (
+    <Row title="Join and leave sounds" detail="When you or a friend joins or leaves a voice channel.">
+      <Button variant="ghost" size="sm" onClick={() => playVoiceCue('join', { self: true, sinkId, force: true })}>
+        <Icon name="play" size={14} />
+        Join
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => playVoiceCue('leave', { self: true, sinkId, force: true })}>
+        <Icon name="play" size={14} />
+        Leave
+      </Button>
+      <Switch
+        checked={on}
+        onChange={(v) => {
+          setVoiceCues(v)
+          setOn(v)
+        }}
+        label="Join and leave sounds"
       />
     </Row>
   )
