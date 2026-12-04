@@ -38,7 +38,13 @@ export interface IntroScene {
   resize(): void
 }
 
-export function createIntroScene(canvas: HTMLCanvasElement): IntroScene {
+export interface IntroOptions {
+  /** false: no camera push into the TV; the room stays in shot with the logo on the screen. */
+  push?: boolean
+}
+
+export function createIntroScene(canvas: HTMLCanvasElement, options: IntroOptions = {}): IntroScene {
+  const push = options.push !== false
   const c = canvas.getContext('2d', { alpha: false })!
   const paths = new Map<string, Path2D>()
   let grain: CanvasPattern | null = null
@@ -507,7 +513,7 @@ export function createIntroScene(canvas: HTMLCanvasElement): IntroScene {
     const base = Math.min(w / W, h / H)
     const endScale = Math.max(w / (SCREEN.w - 6), h / (SCREEN.h - 6))
     // The push into the TV: zoom grows geometrically, so it feels like a steady dolly.
-    const z = ease(t, 3.75, 5.13)
+    const z = push ? ease(t, 3.75, 5.13) : 0
     const power = Math.pow(Math.max(1, endScale / base), z)
     const s = base * power
     // Interpolate the camera in screen space so the television stays in shot throughout the push.
