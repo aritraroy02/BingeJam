@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type JSX } from 'react'
+import { useRef, useState, type CSSProperties, type JSX, type PointerEvent as ReactPointerEvent } from 'react'
 import { Icon } from '@/ui/Icon'
 import { Avatar, Button, Segmented, SyncDots } from '@/ui/primitives'
 import { FriendList } from '@/ui/FriendList'
@@ -98,29 +98,55 @@ export function Home(p: HomeProps): JSX.Element {
   )
 }
 
+/**
+ * What you're watching together, staged like a cinema (2026-12 redesign): the artwork blurred huge
+ * behind the copy as the screen's light, the title arriving word by word, the poster standing in
+ * that light and turning a little toward the pointer, and who's watching with you beside it.
+ */
 function ContinueCard(p: HomeProps): JSX.Element {
   const c = p.data.continueWatching!
+  const poster = useRef<HTMLDivElement>(null)
+  const art = c.posterUrl ? `url("${c.posterUrl}")` : c.gradient
+  // Tilt toward the pointer: written straight to the poster (no re-render), eased by its transition.
+  function onMove(e: ReactPointerEvent<HTMLElement>): void {
+    if (e.pointerType !== 'mouse' || !poster.current) return
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width - 0.5
+    const y = (e.clientY - r.top) / r.height - 0.5
+    poster.current.style.setProperty('--ry', `${(-8 + x * 14).toFixed(2)}deg`)
+    poster.current.style.setProperty('--rx', `${(3 - y * 10).toFixed(2)}deg`)
+  }
+  function onLeave(): void {
+    poster.current?.style.removeProperty('--ry')
+    poster.current?.style.removeProperty('--rx')
+  }
   return (
-    <section
-      aria-labelledby="h-continue"
-      className="glass glass--hero glass--raised rise"
-      style={{ '--i': 1, overflow: 'hidden', padding: 32, display: 'flex', flexWrap: 'wrap', gap: 32, alignItems: 'center' } as CSSProperties}
-    >
-      <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <span className="chip">Continue together</span>
-        <h1 id="h-continue" className="h1">
-          {c.title}
+    <section key={c.title} aria-labelledby="h-continue" className="feature" onPointerMove={onMove} onPointerLeave={onLeave}>
+      <div className="feature__art" aria-hidden="true" style={{ background: c.posterUrl ? undefined : c.gradient, backgroundImage: c.posterUrl ? art : undefined }} />
+      <div className="feature__copy">
+        <span className="feature__kicker">
+          <SyncDots />
+          Continue together
+        </span>
+        <h1 id="h-continue" className="feature__title">
+          {/* Spaces between the words (not inside them) so the title can still wrap. */}
+          {c.title.split(' ').flatMap((word, i) => [
+            i > 0 ? ' ' : null,
+            <span key={i} style={{ '--w': i } as CSSProperties}>
+              {word}
+            </span>
+          ])}
         </h1>
-        <p className="muted" style={{ margin: 0, fontSize: 15 }}>
-          {c.subtitle}
-        </p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 420 }}>
-          <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgba(var(--ink), 0.14)', overflow: 'hidden' }}>
-            <div style={{ width: `${Math.round(c.progress * 100)}%`, height: '100%', borderRadius: 2, background: 'var(--progress-grad)' }} />
+        <p className="feature__sub">{c.subtitle}</p>
+        <div className="feature__progress">
+          <div className="feature__track" role="progressbar" aria-label="Watched" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(c.progress * 100)}>
+            <div className="feature__fill" style={{ width: `${Math.round(c.progress * 100)}%` }} />
           </div>
-          <span className="subtle">{c.leftLabel}</span>
+          <span className="small" style={{ color: 'rgba(239, 233, 222, 0.7)' }}>
+            {c.leftLabel}
+          </span>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
+        <div className="feature__actions">
           <Button variant="primary" size="lg" onClick={p.onResume}>
             <Icon name="play" size={16} />
             Resume together
@@ -130,44 +156,20 @@ function ContinueCard(p: HomeProps): JSX.Element {
           </Button>
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, flex: '0 0 auto' }}>
-        <div
-          style={{
-            width: 150,
-            height: 214,
-            borderRadius: 20,
-            background: c.posterUrl ? `center/cover url("${c.posterUrl}")` : c.gradient,
-            
-            border: '1px solid rgba(var(--ink), 0.18)',
-            display: 'flex',
-            alignItems: 'flex-end',
-            padding: 16,
-            fontWeight: 500,
-            fontSize: 16,
-            lineHeight: 1.15
-          }}
-        >
+      <div className="feature__side">
+        <div ref={poster} className="feature__poster" style={{ background: c.posterUrl ? `center/cover ${art}` : c.gradient }}>
           {c.posterUrl ? null : c.title}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {c.people.map((person) => (
-            <div
-              key={person.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '8px 12px 8px 8px',
-                borderRadius: 999,
-                background: 'rgba(var(--ink), 0.10)',
-                border: '1px solid rgba(var(--ink), 0.16)'
-              }}
-            >
-              <Avatar name={person.name} id={person.id} photoUrl={person.photoUrl} size={26} />
-              <span className="small">{person.name.split(' ')[0]}</span>
-            </div>
-          ))}
-        </div>
+        {c.people.length > 0 ? (
+          <div className="feature__people" aria-label="Watching with you">
+            {c.people.map((person, i) => (
+              <div key={person.id} className="feature__person" style={{ '--i': i } as CSSProperties}>
+                <Avatar name={person.name} id={person.id} photoUrl={person.photoUrl} size={26} />
+                <span>{person.name.split(' ')[0]}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   )

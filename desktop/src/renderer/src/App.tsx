@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
+import { flushSync } from 'react-dom'
 import type { User } from 'firebase/auth'
 import { BRAND } from '@shared/brand'
 import { signOut, useAuth } from '@/lib/auth'
@@ -7,7 +8,8 @@ import { useLiveShell } from '@/live/useLiveShell'
 import { MOVIE_NIGHT, RIYA_DM, ROAD_TRIP } from '@/demo/sample'
 import { useDemo } from '@/demo/useDemo'
 import type { ShellData } from '@/shell'
-import { Backdrop, type BackdropPreset } from '@/ui/Backdrop'
+import { Backdrop, useArtTint, type BackdropPreset } from '@/ui/Backdrop'
+import { Intro } from '@/ui/Intro'
 import { LogoMark } from '@/ui/Icon'
 import { Button } from '@/ui/primitives'
 import { EditProfileDialog, PhotoViewer, ProfileDialog } from '@/ui/ProfileDialogs'
@@ -86,9 +88,34 @@ function tipDismissed(): boolean {
   }
 }
 
+/**
+ * The launch intro plays over the app while it loads underneath. Not in the mini player, snapshots
+ * (`intro=0`) or demo deep links (`screen=`), which want the screen at once.
+ */
+const SHOW_INTRO = params.get('intro') !== '0' && !params.get('screen')
+
 export function App(): JSX.Element {
+  const [intro, setIntro] = useState(SHOW_INTRO)
   if (params.get('mini') === '1') return <MiniRoom />
-  return <MainApp />
+  return (
+    <>
+      <MainApp />
+      {intro ? <Intro onDone={() => setIntro(false)} /> : null}
+    </>
+  )
+}
+
+/**
+ * Runs [change] as a View Transition (the screen fades out and the next one rises in; motion.css).
+ * Only for pointer navigation: shortcuts switch at once, and so does reduced motion.
+ */
+function withScreenTransition(change: () => void): void {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+  if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    change()
+    return
+  }
+  doc.startViewTransition(() => flushSync(change))
 }
 
 function MainApp(): JSX.Element {
@@ -380,9 +407,13 @@ function Shell({
         }
       : null
 
+  // The light in the room: Home is lit by the artwork you're watching together; a room by its title.
+  const cont = data.home.continueWatching
+  const artTint = useArtTint(view.tab === 'home' ? cont?.posterUrl : null, view.tab === 'home' ? cont?.gradient : null)
+
   const nav = {
     current: tab,
-    onNavigate: navigate,
+    onNavigate: (next: Tab) => withScreenTransition(() => navigate(next)),
     badges: data.badges,
     me: data.me,
     extension: data.settings.extension,
@@ -603,7 +634,7 @@ function Shell({
 
   return (
     <div className="app">
-      <Backdrop preset={backdrop} />
+      <Backdrop preset={backdrop} tint={view.tab === 'home' ? artTint : null} />
       <div className="drag-strip" />
       {wideNav ? <SideNav {...nav} /> : <RailNav {...nav} />}
       {screen}

@@ -79,7 +79,7 @@ function createMainWindow(): void {
     title: BRAND.name,
     // build/icon.png ships next to out/ (dev: desktop/build); without it Windows shows Electron's icon.
     icon: join(app.getAppPath(), 'build', 'icon.png'),
-    backgroundColor: '#08060B', // the design's base, so no white flash before the UI paints
+    backgroundColor: '#121110', // the app's base (and the intro's), so no flash before the UI paints
     // The UI draws its own glass top area; Windows keeps its native minimise/maximise/close.
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#FFFFFF', height: 32 },
@@ -126,6 +126,8 @@ function createMainWindow(): void {
   // BJ_THEME=light|dark and BJ_ALERTS=1 for snapshots.
   if (process.env['BJ_THEME']) query.theme = process.env['BJ_THEME']
   if (process.env['BJ_ALERTS']) query.alerts = '1'
+  // Snapshots skip the launch intro (ui/Intro.tsx) and its sound.
+  if (process.env['BJ_SNAPSHOT']) query.intro = '0'
   loadUi(mainWindow, query)
 
   // BJ_SNAPSHOT=<file.png>: save a screenshot once the entry animations have settled, then quit.

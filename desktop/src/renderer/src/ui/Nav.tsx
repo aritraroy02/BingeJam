@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type JSX } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type JSX } from 'react'
 import { BRAND } from '@shared/brand'
 import { Icon, LogoMark, type IconName } from './Icon'
 import type { VoiceConnectionVM } from './models'
@@ -48,6 +48,58 @@ export interface NavProps {
   roomActions?: { open: () => void; leave: () => void }
 }
 
+/**
+ * The tabs, with one highlight that slides to the current tab instead of each button lighting up on
+ * its own (2026-12 redesign): you see where you came from and where you went.
+ */
+function NavItems({ current, onNavigate, badges, rail = false }: { current: Tab; onNavigate: (tab: Tab) => void; badges: Partial<Record<Tab, number>>; rail?: boolean }): JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  const [spot, setSpot] = useState<{ y: number; h: number } | null>(null)
+  // The first placement doesn't slide in from the top.
+  const [placed, setPlaced] = useState(false)
+  useLayoutEffect(() => {
+    const measure = (): void => {
+      const el = box.current?.querySelector<HTMLElement>('[aria-current="page"]')
+      setSpot(el ? { y: el.offsetTop, h: el.offsetHeight } : null)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    if (box.current) ro.observe(box.current)
+    return () => ro.disconnect()
+  }, [current, rail])
+  useEffect(() => {
+    if (!spot || placed) return
+    const f = requestAnimationFrame(() => setPlaced(true))
+    return () => cancelAnimationFrame(f)
+  }, [spot, placed])
+  return (
+    <div ref={box} className="nav-items">
+      {spot ? (
+        <span
+          className="nav-indicator"
+          aria-hidden="true"
+          style={{ transform: `translateY(${spot.y}px)`, height: spot.h, transition: placed ? undefined : 'none' }}
+        />
+      ) : null}
+      {ITEMS.map((it) => (
+        <button
+          key={it.tab}
+          type="button"
+          className={rail ? 'rail-item pressable' : 'nav-item pressable'}
+          aria-label={rail ? it.label : undefined}
+          title={rail ? it.label : undefined}
+          aria-current={current === it.tab ? 'page' : undefined}
+          onClick={() => onNavigate(it.tab)}
+        >
+          <Icon name={it.icon} />
+          {rail ? null : <span className="label">{it.label}</span>}
+          <Badge count={badges[it.tab] ?? 0} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 const STATUS_LABEL = { online: 'Online', dnd: 'Do not disturb', invisible: 'Invisible' } as const
 
 /** Wide sidebar with labels: the Home layout in the design. */
@@ -60,19 +112,7 @@ export function SideNav({ current, onNavigate, badges = {}, me, extension, onSta
         </div>
         <span className="wordmark">{BRAND.name}</span>
       </div>
-      {ITEMS.map((it) => (
-        <button
-          key={it.tab}
-          type="button"
-          className="nav-item pressable"
-          aria-current={current === it.tab ? 'page' : undefined}
-          onClick={() => onNavigate(it.tab)}
-        >
-          <Icon name={it.icon} />
-          <span className="label">{it.label}</span>
-          <Badge count={badges[it.tab] ?? 0} />
-        </button>
-      ))}
+      <NavItems current={current} onNavigate={onNavigate} badges={badges} />
       <div style={{ flex: 1, minHeight: 24 }} />
       {extension ? (
         <div
@@ -284,20 +324,7 @@ export function RailNav({ current, onNavigate, badges = {}, me, onStatus, onShar
       <button type="button" className="logo-tile pressable" aria-label={`${BRAND.name} home`} onClick={() => onNavigate('home')} style={{ border: 'none' }}>
         <LogoMark />
       </button>
-      {ITEMS.map((it) => (
-        <button
-          key={it.tab}
-          type="button"
-          className="rail-item pressable"
-          aria-label={it.label}
-          title={it.label}
-          aria-current={current === it.tab ? 'page' : undefined}
-          onClick={() => onNavigate(it.tab)}
-        >
-          <Icon name={it.icon} />
-          <Badge count={badges[it.tab] ?? 0} />
-        </button>
-      ))}
+      <NavItems current={current} onNavigate={onNavigate} badges={badges} rail />
       <div style={{ flex: 1 }} />
       {room && roomActions ? <RoomDock room={room} onOpen={roomActions.open} onLeave={roomActions.leave} compact /> : null}
       {voice && voiceActions ? (

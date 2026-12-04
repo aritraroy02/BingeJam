@@ -58,6 +58,18 @@ Watched together; Watchlist filters. **Database rules and relay (search, version
 (wrangler signed in again on the main machine). Phone 0.7.3 (versionCode 22)
 built and saved to the Desktop as BingeJam-0.7.3.apk; not uploaded to Indus.
 
+**Unreleased (2026-12-04, PC redesign, user's ask "redesign the desktop app … with animation … and a cool startup
+sound"):** "house lights down" look in `styles/motion.css` (imported last): the backdrop is lit by the artwork in focus
+(`ui/Backdrop.tsx` `useArtTint` reads the poster's main colour) plus film grain; one sliding nav highlight
+(`NavItems` in `ui/Nav.tsx`); screen changes as View Transitions (pointer only, `withScreenTransition` in App.tsx);
+Home's Continue card is a cinematic feature (blurred artwork light, title word by word, poster tilting to the pointer);
+poster pointer light; the room is a projector-lit screen (beam breathes while playing, play/pause pop, reactions float
+up); voice tiles step in. **Launch intro** `ui/Intro.tsx` (friend dots → sync ring → red curtain → name; full once a
+day, quick after; click/key skips; waits while the window is hidden in the tray; skipped for `screen=`/snapshots via
+`intro=0`) with a **synthesised startup sound** `ui/startupSound.ts` (Web Audio, no file; Settings → Appearance →
+Startup sound, with Play). Reduced motion keeps fades only. Typecheck, 214 tests, build pass; seen in Chromium via the
+renderer with a stub bridge, not yet in Electron on Windows.
+
 **PC in-app updates (2026-11-23, published as PC 0.1.3, `pc-v0.1.3`, user's go-ahead):** `src/main/updater.ts` checks the releases
 repo 15 s after start, every hour and on window focus after 15 min (was 6 h in 0.1.3/0.1.4) (GitHub API, newest `pc-vX.Y.Z` with `BingeJam-Setup-X.Y.Z.exe`; phone `v` tags
 ignored; `src/shared/update.ts` + tests), downloads the installer in the background with `net.fetch` to

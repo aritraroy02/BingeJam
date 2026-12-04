@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import type { JSX, PointerEvent as ReactPointerEvent } from 'react'
 import { Icon } from './Icon'
 import type { TrendingVM } from './models'
 
@@ -42,6 +42,7 @@ export function PosterGrid({
               className="poster pressable"
               style={{ background: t.posterUrl ? `center/cover url("${t.posterUrl}")` : t.gradient, width: '100%' }}
               onClick={() => onOpen(t)}
+              onPointerMove={light}
             >
               {t.rating ? <span className="poster__rating">{t.rating.toFixed(1)}</span> : null}
               <span className="poster__caption">
@@ -68,6 +69,15 @@ export function PosterGrid({
       })}
     </div>
   )
+}
+
+/** The soft light on a poster follows the mouse (motion.css `.poster::after` reads --mx/--my). */
+function light(e: ReactPointerEvent<HTMLElement>): void {
+  if (e.pointerType !== 'mouse') return
+  const el = e.currentTarget
+  const r = el.getBoundingClientRect()
+  el.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`)
+  el.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`)
 }
 
 /** "SERVICE:type:id" → "type_id" (same key as the phone's watchlist). */

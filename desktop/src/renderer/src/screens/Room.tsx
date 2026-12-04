@@ -101,7 +101,16 @@ function RoomView(p: RoomProps & { room: RoomVM }): JSX.Element {
         {p.onReact ? (
           <div className="reaction-bar" role="group" aria-label="React">
             {ROOM_REACTIONS.map((e) => (
-              <button key={e} type="button" className="reaction-btn pressable" aria-label={`React ${e}`} onClick={() => p.onReact?.(e)}>
+              <button
+                key={e}
+                type="button"
+                className="reaction-btn pressable"
+                aria-label={`React ${e}`}
+                onClick={(ev) => {
+                  floatEmoji(ev.currentTarget, e)
+                  p.onReact?.(e)
+                }}
+              >
                 {e}
               </button>
             ))}
@@ -113,6 +122,30 @@ function RoomView(p: RoomProps & { room: RoomVM }): JSX.Element {
   )
 }
 
+/**
+ * Your reaction rises from its button and fades, so you see it went out (everyone else sees it in
+ * the room chat). Web Animations on a throwaway element; nothing with reduced motion.
+ */
+function floatEmoji(from: HTMLElement, emoji: string): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const box = from.getBoundingClientRect()
+  const el = document.createElement('span')
+  el.className = 'emoji-float'
+  el.textContent = emoji
+  el.style.left = `${box.left + box.width / 2}px`
+  el.style.top = `${box.top}px`
+  document.body.appendChild(el)
+  const drift = (Math.random() - 0.5) * 40
+  el.animate(
+    [
+      { transform: 'translate(-50%, 0) scale(0.8)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${drift * 0.3}px), -40px) scale(1.25)`, opacity: 1, offset: 0.25 },
+      { transform: `translate(calc(-50% + ${drift}px), -150px) scale(1)`, opacity: 0 }
+    ],
+    { duration: 1100, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+  ).onfinish = () => el.remove()
+}
+
 function Hero(p: RoomProps & { room: RoomVM }): JSX.Element {
   const r = p.room
   const host = r.members.find((m) => m.isHost) ?? null
@@ -120,11 +153,12 @@ function Hero(p: RoomProps & { room: RoomVM }): JSX.Element {
   const service = r.service ?? 'the player'
   const nothing = !r.title
   return (
-    <section aria-labelledby="h-room" className="room-hero rise" style={{ '--i': 1 } as CSSProperties}>
+    <section aria-labelledby="h-room" className={r.playing && !nothing ? 'room-hero room-hero--playing rise' : 'room-hero rise'} style={{ '--i': 1 } as CSSProperties}>
+      <div className="room-hero__beam" aria-hidden="true" />
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 12 }}>
         <div className="room-title-card">
           <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(var(--ink), 0.74)' }}>{r.context}</span>
-          <h1 id="h-room" style={{ margin: 0, fontSize: 28, fontWeight: 500, letterSpacing: -0.4 }}>
+          <h1 id="h-room" key={r.title ?? ''} className="room-hero__title">
             {nothing ? 'Nothing playing yet' : r.title}
           </h1>
         </div>
@@ -176,7 +210,9 @@ function Hero(p: RoomProps & { room: RoomVM }): JSX.Element {
             onClick={p.onTogglePlay}
             disabled={nothing}
           >
-            <Icon name={r.playing ? 'pause' : 'play'} size={22} />
+            <span key={r.playing ? 'pause' : 'play'} className="transport__icon">
+              <Icon name={r.playing ? 'pause' : 'play'} size={22} />
+            </span>
           </button>
           <button type="button" className="transport__btn pressable" aria-label="Forward 10 seconds" onClick={() => p.onSeekBy(10000)} disabled={nothing}>
             <Icon name="fwd10" size={20} />

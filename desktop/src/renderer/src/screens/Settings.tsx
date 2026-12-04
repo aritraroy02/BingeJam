@@ -7,6 +7,7 @@ import type { ShellData, ShellActions } from '@/shell'
 import { GLOBAL_SHORTCUTS, shortcutLabel } from '@shared/desktop'
 import type { UpdateState } from '@shared/update'
 import { UpdateStatus } from '@/ui/UpdateBar'
+import { playStartupSound, setStartupSound, startupSoundOn } from '@/ui/startupSound'
 
 // Settings (not in the mock-ups; same glass language as the other screens).
 
@@ -208,6 +209,7 @@ function AppearancePanel({ prefs, set }: { prefs: NonNullable<ShellData['prefs']
       <Row title="Compact mode" detail="Smaller spacing and text, for laptop screens.">
         <Switch checked={prefs.density === 'compact'} onChange={(on) => set.density(on ? 'compact' : 'comfortable')} label="Compact mode" />
       </Row>
+      <StartupSoundRow />
       <div className="shortcut-list" aria-label="Keyboard shortcuts">
         <span className="section-label">Keyboard shortcuts</span>
         {SHORTCUT_HELP.map((s) => (
@@ -218,6 +220,27 @@ function AppearancePanel({ prefs, set }: { prefs: NonNullable<ShellData['prefs']
         ))}
       </div>
     </Panel>
+  )
+}
+
+/** The launch sound (ui/startupSound.ts): on or off for this PC, and a Play button to hear it. */
+function StartupSoundRow(): JSX.Element {
+  const [on, setOn] = useState(startupSoundOn)
+  return (
+    <Row title="Startup sound" detail="Plays with the intro when BingeJam opens.">
+      <Button variant="ghost" size="sm" onClick={() => playStartupSound(false)}>
+        <Icon name="play" size={14} />
+        Play
+      </Button>
+      <Switch
+        checked={on}
+        onChange={(v) => {
+          setStartupSound(v)
+          setOn(v)
+        }}
+        label="Startup sound"
+      />
+    </Row>
   )
 }
 
